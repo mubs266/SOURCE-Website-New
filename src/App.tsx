@@ -13,7 +13,7 @@ type Row = {
   category?: string; date?: string; image_url?: string; url?: string; author?: string
   published?: boolean; created_at?: string; academic_session?: string; designation?: string
   profile_type?: string; research_interests?: string; sort_order?: number; name?: string
-  email?: string; interests?: string; message?: string; status?: string; location?: string; event_id?: string; registration_url?: string; meeting_url?: string; website_url?: string; batch?: string; season?: string; phone?: string; facebook_url?: string; linkedin_url?: string; user_id?: string; profile_picture?: string
+  email?: string; full_name?: string; interests?: string; message?: string; status?: string; location?: string; event_id?: string; registration_url?: string; meeting_url?: string; website_url?: string; batch?: string; season?: string; phone?: string; facebook_url?: string; linkedin_url?: string; user_id?: string; profile_picture?: string
 }
 type TableName = 'research'|'publications'|'events'|'team'|'gallery'|'membership_applications'
 const managed: TableName[] = ['research','publications','events','team','gallery','membership_applications']
