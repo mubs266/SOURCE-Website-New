@@ -1,0 +1,16 @@
+SOURCE WEBSITE — DEPLOYMENT NOTES
+
+Repository: https://github.com/mubs266/SOURCE-Website-New
+
+1. Extract this ZIP on your PC.
+2. Upload the CONTENTS of the extracted folder to the empty GitHub repository. Do not upload the ZIP itself.
+3. Commit the upload to main.
+4. Import the repository into Vercel. Framework: Vite; Root Directory: ./; Build: npm run build; Output: dist.
+5. Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY using the existing SOURCE Supabase project's public browser credentials.
+6. Deploy and test the public site and admin login.
+
+PRESERVE THE EXISTING SUPABASE PROJECT AND ADMIN ACCOUNTS.
+DO NOT RUN supabase/schema.sql on the existing live database.
+NEVER add a service-role/secret key to frontend code or Vercel VITE_ variables.
+
+Validation note: a local npm build could not be completed in the preparation environment because npm package registry access timed out. Therefore this ZIP is a prepared source package, NOT a verified error-free build. The Vercel build result must be checked before launch.

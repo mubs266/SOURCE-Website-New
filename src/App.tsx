@@ -1,0 +1,240 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import {
+  ArrowUpRight, Menu, X, ShieldCheck, ChevronLeft, ChevronRight,
+  BookOpen, FlaskConical, Leaf, GraduationCap, Users, Award, Mail, MapPin,
+  Facebook, Instagram, CalendarDays, Image as ImageIcon, Plus, Pencil, Trash2,
+  LogOut, Upload, ExternalLink, CheckCircle2, Clock3, Sparkles
+} from 'lucide-react'
+import { supabase, configured } from './supabase'
+
+type Row = {
+  id: string; title?: string; title_bn?: string; description?: string; description_bn?: string
+  category?: string; date?: string; image_url?: string; url?: string; author?: string
+  published?: boolean; created_at?: string; academic_session?: string; designation?: string
+  profile_type?: string; research_interests?: string; sort_order?: number; name?: string
+  email?: string; interests?: string; message?: string; status?: string; location?: string
+}
+type TableName = 'research'|'publications'|'events'|'team'|'gallery'|'membership_applications'
+const managed: TableName[] = ['research','publications','events','team','gallery','membership_applications']
+const demo: Record<string, Row[]> = {
+  research: [
+    {id:'r1',title:'Green Concrete & Recycled Aggregates',description:'Low-carbon cementitious systems, recycled materials and circular construction approaches.',category:'Sustainable materials',published:true},
+    {id:'r2',title:'Smart Infrastructure',description:'Engineering resilient and healthy infrastructure using data-driven methods and emerging technologies.',category:'Digital engineering',published:true},
+    {id:'r3',title:'Water & Environmental Research',description:'Sustainable urban drainage, flood mitigation, wastewater treatment and environmental monitoring.',category:'Environment',published:true},
+    {id:'r4',title:'Geotechnical Innovation',description:'Soil-improved stabilization, foundation innovation, systems and ground improvement for civil works.',category:'Geotechnical',published:true}
+  ],
+  events: [
+    {id:'e1',title:'Green Concrete & Low-Carbon Materials',description:'Explore sustainable construction materials and emerging low-carbon concrete solutions.',category:'Seminar',date:'2026-12-30',published:true},
+    {id:'e2',title:'AutoCAD, ETABS & BIM Bootcamp',description:'Hands-on workshop covering practical drafting, structural analysis and BIM workflows.',category:'Workshop',date:'2027-01-10',published:true},
+    {id:'e3',title:'Sustainable Structural Design Contest',description:'A student challenge focused on resilient, efficient and sustainable structural concepts.',category:'Competition',date:'2027-01-20',published:true}
+  ],
+  publications: [], team: [], gallery: [], membership_applications: []
+}
+const text = {
+ en: {
+  home:'Home',about:'About',research:'Research',pillars:'Pillars',events:'Events',committee:'Committee',gallery:'Gallery',join:'Join Us',admin:'Admin',
+  tag:'SUSTAINABLE OUTCOMES IN RESEARCH OF CIVIL ENGINEERING',hero:'Research today. Build a sustainable tomorrow.',
+  intro:'A student-led research community at Mymensingh Engineering College, bringing ideas, people and practical solutions together.',
+  explore:'Explore our work',joinNow:'Become a member',impact:'IMPACT',edge:'EDGE',inside:'IN SIDE',field:'FIELD',
+  highlight:'Recent highlights',highlightSub:'A glimpse into the ideas, people and activities shaping our community.',
+  innovation:'Innovation Highlights',innovationSub:'Key domains where SOURCE members actively explore, experiment and publish sustainable civil engineering solutions.',
+  core:'Our Four Core Pillars',coreSub:'A foundation for the SOURCE mission—driving student growth, research excellence and meaningful impact.',
+  eventsTitle:'Seminars, Workshops & Contests',all:'All',seminar:'Seminars',workshop:'Workshops',competition:'Competitions',
+  request:'Join SOURCE or Request a Seminar',requestSub:'Become part of a research-focused community or suggest a session to engage with our student researchers.',
+  name:'Your name',email:'Email address',session:'Academic session',purpose:'Purpose',message:'Message / topic suggestion',submit:'Submit request',
+  aboutTitle:'About SOURCE',aboutText:'SOURCE — Sustainable Outcomes in Research of Civil Engineering — is a student-led research community of the Department of Civil Engineering, Mymensingh Engineering College, Bangladesh.',
+  researchTitle:'Research Areas',publications:'Publications',committeeTitle:'Our People',executive:'Executive Committee',advisors:'Faculty Advisors',members:'General Members',
+  galleryTitle:'Gallery',contact:'Contact & Location',nothing:'Content will appear here when published by the SOURCE team.',
+  login:'Admin Login',emailLabel:'Email',password:'Password',signIn:'Sign in',dashboard:'Admin Dashboard',logout:'Sign out',add:'Add new item',save:'Save changes',cancel:'Cancel',
+  title:'Title',desc:'Description',category:'Category / Type',date:'Date',image:'Image URL (or upload below)',link:'External link / DOI',published:'Published on website',
+  applications:'Membership requests',pending:'Pending',reviewing:'Reviewing',accepted:'Accepted',rejected:'Rejected',noItems:'No items yet.',upload:'Upload image',
+  config:'Connect Supabase to enable live content, admin access and form submissions. Preview content is shown meanwhile.',
+  loginHint:'Admin accounts are created by the SOURCE Super Admin in Supabase. Public sign-up is disabled.',
+  footer:'Sustainable Outcomes in Research of Civil Engineering',privacy:'Student-led. Research-driven. Future-focused.'
+ },
+}
+const pillars = [
+ ['01','RESEARCH','Research excellence','Developing research and analytical skills through real-world questions, literature and experimentation.','⌕'],
+ ['02','GOVT. JOB PREPARATION','Career readiness','Supporting technical and competitive exam preparation with structured peer learning.','▤'],
+ ['03','SKILLS & DEVELOPMENT','Personal growth','Building communication, leadership, software and professional skills for future engineers.','✳'],
+ ['04','STEWARDship','Community impact','Promoting ethical practice, environmental awareness and service to society.','◎']
+]
+const focus = [
+ ['♧','GREEN CONCRETE & RECYCLED AGGREGATES','Low-carbon cementitious systems, recycled materials and circular construction.'],
+ ['⌘','SMART INFRASTRUCTURE','Engineering resilient and healthy infrastructure using data-driven methods.'],
+ ['◉','WATER & ENVIRONMENTAL RESEARCH','Sustainable urban drainage, flood mitigation, wastewater treatment and monitoring.'],
+ ['⌬','GEOTECHNICAL INNOVATION','Soil improvement, foundation systems and ground engineering innovation.']
+]
+const titleOf = (r:Row) => r.title || ''
+const descOf = (r:Row) => r.description || ''
+
+export default function App() {
+ const [page,setPage] = useState('home')
+ const [mobile,setMobile] = useState(false)
+ const [rows,setRows] = useState<Record<string,Row[]>>(demo)
+ const [slide,setSlide] = useState(0)
+ const [eventFilter,setEventFilter] = useState('All')
+ const [session,setSession] = useState<any>(null)
+ const [role,setRole] = useState('')
+ const [tab,setTab] = useState<TableName>('research')
+ const [editing,setEditing] = useState<Row|null>(null)
+ const [form,setForm] = useState<Partial<Row>>({})
+ const [notice,setNotice] = useState('')
+ const [busy,setBusy] = useState(false)
+ const [uploaded,setUploaded] = useState<File|null>(null)
+ const t = text.en
+ const nav = [['home',t.home],['about',t.about],['research',t.research],['pillars',t.pillars],['events',t.events],['publications',t.publications],['committee',t.committee],['gallery',t.gallery],['join',t.join],['contact',t.contact]] as const
+ const gallery = rows.gallery || []
+ const slides = gallery.slice(0,4)
+ const currentSlides = slides.length ? slides : [
+  {id:'g1',title:'Research & Innovation',description:'Ideas into impact',image_url:'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=1500&q=85'},
+  {id:'g2',title:'Learning Together',description:'Skills and collaboration',image_url:'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1500&q=85'},
+  {id:'g3',title:'Civil Engineering in Action',description:'Building sustainable futures',image_url:'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1500&q=85'},
+  {id:'g4',title:'Community & Events',description:'Connecting people and ideas',image_url:'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1500&q=85'}
+ ]
+ const applications = rows.membership_applications || []
+ const isAdmin = ['super_admin','president','general_secretary','editor'].includes(role)
+ const filteredEvents = useMemo(()=> (rows.events||[]).filter(e=>eventFilter==='All'||e.category?.toLowerCase()===eventFilter.toLowerCase()),[rows.events,eventFilter])
+
+ function go(p:string) { setPage(p); setMobile(false); setNotice(''); window.scrollTo({top:0,behavior:'smooth'}); if(p==='admin' && session) loadAdmin() }
+ async function loadPublic() {
+  if(!supabase) return
+  const keys:TableName[]=['research','publications','events','team','gallery']
+  const results = await Promise.all(keys.map(async k=>{
+   const {data,error}=await supabase!.from(k).select('*').eq('published',true).order('sort_order',{ascending:true}).order('created_at',{ascending:false})
+   return [k,error?[]:(data||[])] as const
+  }))
+  setRows(old=>({...old,...Object.fromEntries(results)}))
+ }
+ async function loadAdmin() {
+  if(!supabase) return
+  const results=await Promise.all(managed.map(async k=>{
+   const {data}=await supabase!.from(k).select('*').order('created_at',{ascending:false})
+   return [k,data||[]] as const
+  }))
+  setRows(old=>({...old,...Object.fromEntries(results)}))
+ }
+ useEffect(()=>{
+  if(!supabase) return
+  supabase.auth.getSession().then(({data})=>setSession(data.session))
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s))
+  loadPublic()
+  return ()=>subscription.unsubscribe()
+ },[])
+ useEffect(()=>{
+  if(!supabase||!session?.user) {setRole('');return}
+  supabase.from('profiles').select('role').eq('id',session.user.id).single().then(({data})=>setRole(data?.role||''))
+ },[session])
+ useEffect(()=>{const id=window.setInterval(()=>setSlide(s=>(s+1)%currentSlides.length),5000);return ()=>window.clearInterval(id)},[currentSlides.length])
+ useEffect(()=>{if(page==='admin'&&session&&isAdmin)loadAdmin()},[page,session,role])
+ function changeSlide(n:number){setSlide((slide+n+currentSlides.length)%currentSlides.length)}
+ async function login(e:FormEvent<HTMLFormElement>){
+  e.preventDefault()
+  if(!supabase){setNotice(t.config);return}
+  const fd=new FormData(e.currentTarget)
+  setBusy(true);setNotice('')
+  try {
+   const {data,error}=await supabase.auth.signInWithPassword({email:String(fd.get('email')).trim(),password:String(fd.get('password'))})
+   if(error){setNotice(error.message);return}
+   if(data.session){setSession(data.session);go('admin')}
+   else setNotice('Sign-in did not return an active session. Please try again.')
+  } catch(err) {
+   setNotice(err instanceof Error?err.message:'Unable to connect to the authentication service. Please try again.')
+  } finally {setBusy(false)}
+ }
+ async function submitJoin(e:FormEvent<HTMLFormElement>){
+  e.preventDefault(); if(!supabase){setNotice(t.config);return}
+  const fd=new FormData(e.currentTarget);setBusy(true)
+  const {error}=await supabase.from('membership_applications').insert({name:fd.get('name'),email:fd.get('email'),academic_session:fd.get('session'),interests:fd.get('interest'),message:fd.get('message'),status:'pending'})
+  setBusy(false);setNotice(error?.message||'Your request has been submitted.');if(!error)e.currentTarget.reset()
+ }
+ async function saveItem(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(!supabase||!isAdmin)return
+  setBusy(true);let imageUrl=form.image_url||''
+  if(uploaded){
+   const ext=uploaded.name.split('.').pop()||'jpg';const path=`${tab}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+   const {error:upErr}=await supabase.storage.from('source-images').upload(path,uploaded,{upsert:false})
+   if(upErr){setBusy(false);setNotice(upErr.message);return}
+   imageUrl=supabase.storage.from('source-images').getPublicUrl(path).data.publicUrl
+  }
+  const payload:any={...form,image_url:imageUrl,published:Boolean(form.published)}
+  delete payload.id;delete payload.created_at
+  const result=editing?await supabase.from(tab).update(payload).eq('id',editing.id):await supabase.from(tab).insert(payload)
+  setBusy(false);setNotice(result.error?.message||'Saved successfully.');setEditing(null);setForm({});setUploaded(null);await loadAdmin();await loadPublic()
+ }
+ async function deleteItem(id:string){
+  if(!supabase||!isAdmin||!window.confirm('Permanently delete this item?'))return
+  const {error}=await supabase.from(tab).delete().eq('id',id);setNotice(error?.message||'Deleted.');await loadAdmin();await loadPublic()
+ }
+ async function updateStatus(id:string,status:string){
+  if(!supabase||!isAdmin)return
+  const {error}=await supabase.from('membership_applications').update({status}).eq('id',id)
+  setNotice(error?.message||'Application updated.');await loadAdmin()
+ }
+ const PageHead=({eyebrow,heading,copy}:{eyebrow:string;heading:string;copy?:string})=><div className="page-head"><span className="eyebrow">{eyebrow}</span><h1>{heading}</h1>{copy&&<p>{copy}</p>}</div>
+ const Cards=({items}:{items:Row[]})=><div className="content-grid">{items.map(r=><article className="content-card" key={r.id}>{r.image_url&&<img src={r.image_url} alt={titleOf(r)}/>}<div className="card-body"><span className="mini-tag">{r.category||'SOURCE'}</span><h3>{titleOf(r)}</h3><p>{descOf(r)}</p>{r.date&&<small><CalendarDays size={14}/>{r.date}</small>}{r.url&&<a href={r.url} target="_blank" rel="noreferrer">Read more <ExternalLink size={14}/></a>}</div></article>)}</div>
+ return <div className="app-shell">
+  <header className="site-header">
+   <button className="brand" onClick={()=>go('home')} aria-label="SOURCE home"><img className="brand-logo" src="/source-logo.webp" alt="SOURCE logo" /></button>
+   <nav className="desktop-nav">{nav.map(([id,label])=><button key={id} className={page===id?'active':''} onClick={()=>go(id)}>{label}</button>)}</nav>
+   <div className="header-actions"><button className="admin-btn" onClick={()=>go('login')}><ShieldCheck size={14}/>{t.admin}</button><button className="menu-btn" onClick={()=>setMobile(!mobile)} aria-label="Toggle menu">{mobile?<X/>:<Menu/>}</button></div>
+  </header>
+  {mobile&&<div className="mobile-menu">{nav.map(([id,label])=><button key={id} onClick={()=>go(id)}>{label}</button>)}<button onClick={()=>go('login')}>{t.login}</button></div>}
+  {page==='home'&&<>
+   <section className="hero">
+    <div className="molecule molecule-left"/><div className="molecule molecule-right"/>
+    <div className="hero-center">
+     <div className="identity"><img className="identity-logo" src="/source-logo.webp" alt="SOURCE — Compete. Learn. Innovate. Implement." /></div>
+     <div className="hero-tag">{t.tag}</div><h2>{t.hero}</h2><p className="hero-intro">{t.intro}</p>
+     <div className="hero-buttons"><button className="btn btn-primary" onClick={()=>go('research')}>{t.explore}<ArrowUpRight size={16}/></button><button className="btn btn-light" onClick={()=>go('join')}><Users size={15}/>{t.joinNow}</button></div>
+    </div>
+   </section>
+   <div className="ribbon"><span>{t.impact}</span><span>{t.edge}</span><span>{t.inside}</span><span>{t.field}</span></div>
+   <section className="highlight-section section-wrap">
+    <div className="section-title"><span className="eyebrow">SOURCE / GALLERY</span><h2>{t.highlight}</h2><p>{t.highlightSub}</p></div>
+    <div className="slider">
+     <div className="slide-image" style={{backgroundImage:`linear-gradient(90deg,rgba(4,24,72,.72),rgba(4,24,72,.05)),url("${currentSlides[slide]?.image_url}")`}}/>
+     <div className="slide-caption"><span>0{slide+1} / 0{currentSlides.length}</span><h3>{titleOf(currentSlides[slide]||{id:'empty'})}</h3><p>{descOf(currentSlides[slide]||{id:'empty'})}</p><button onClick={()=>go('gallery')}>Explore gallery <ArrowUpRight size={15}/></button></div>
+     <div className="slide-controls"><button onClick={()=>changeSlide(-1)} aria-label="Previous"><ChevronLeft/></button><button onClick={()=>changeSlide(1)} aria-label="Next"><ChevronRight/></button></div>
+     <div className="slide-dots">{currentSlides.map((s,i)=><button key={s.id} className={i===slide?'chosen':''} onClick={()=>setSlide(i)} aria-label={`Slide ${i+1}`}/>)}</div>
+    </div>
+   </section>
+   <section className="section-wrap focus-section"><div className="section-title left"><span className="eyebrow">RESEARCH FOCUS AREAS</span><h2>{t.innovation}</h2><p>{t.innovationSub}</p></div><div className="focus-grid">{focus.map((f,i)=><article className="focus-card" key={f[1]}><span className="focus-no">0{i+1}</span><div className="focus-icon">{f[0]}</div><h3>{f[1]}</h3><p>{f[2]}</p></article>)}</div></section>
+   <section className="pillars-band"><div className="section-wrap"><div className="section-title"><span className="eyebrow">MISSION FRAMEWORK</span><h2>{t.core}</h2><p>{t.coreSub}</p></div><div className="pillar-grid">{pillars.map((p,i)=><article className="pillar-card" key={p[0]}><span className="pillar-number">{p[0]}</span><span className="pillar-symbol">{p[4]}</span><small>{p[1]}</small><h3>{p[2]}</h3><p>{p[3]}</p></article>)}</div>
+    <div className="events-heading"><div><span className="eyebrow">EVENTS & PROGRAMMES</span><h2>{t.eventsTitle}</h2></div><button className="text-link" onClick={()=>go('events')}>View all events <ArrowUpRight size={16}/></button></div>
+    <div className="filter-row">{['All','Seminar','Workshop','Competition'].map(v=><button key={v} className={eventFilter===v?'selected':''} onClick={()=>setEventFilter(v)}>{v==='All'?t.all:v==='Seminar'?t.seminar:v==='Workshop'?t.workshop:t.competition}</button>)}</div>
+    <div className="event-grid">{filteredEvents.slice(0,3).map(e=><article className="event-card" key={e.id}><div className="event-top"><span>{e.category}</span><small>{e.date||'Date to be announced'}</small></div><h3>{titleOf(e)}</h3><p>{descOf(e)}</p><button onClick={()=>go('events')}>EVENT DETAILS <ArrowUpRight size={14}/></button></article>)}</div>
+   </div></section>
+   <section className="request-section section-wrap"><div className="request-copy"><span className="eyebrow">GET INVOLVED</span><h2>{t.request}</h2><p>{t.requestSub}</p><div className="contact-mini"><span><Mail/> source.ce.mec@gmail.com</span><span><MapPin/> Mymensingh Engineering College, Bangladesh</span></div></div><form className="request-form" onSubmit={submitJoin}><div className="form-grid"><label>{t.name}<input name="name" required placeholder={t.name}/></label><label>{t.email}<input name="email" type="email" required placeholder={t.email}/></label><label>{t.session}<input name="session" placeholder="e.g. 2022–23"/></label><label>{t.purpose}<select name="interest"><option>Membership</option><option>Seminar request</option><option>Workshop request</option><option>Collaboration</option></select></label></div><label>{t.message}<textarea name="message" rows={3} placeholder={t.message}/></label><button className="btn btn-primary" disabled={busy}>{busy?'Submitting…':t.submit}<ArrowUpRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}</form></section>
+  </>}
+  {page==='about'&&<main className="page-main"><PageHead eyebrow="WHO WE ARE" heading={t.aboutTitle} copy={t.aboutText}/><div className="about-columns"><article><h2>Our Vision</h2><p>To nurture a collaborative culture where civil engineering students turn research questions into practical, sustainable outcomes.</p></article><article><h2>Our Mission</h2><p>To empower students through research, skills development, project implementation, collaboration and participation in national and international forums.</p></article><article><h2>Our Objectives</h2><p>Build research skills, encourage student-led projects, share knowledge through seminars and publications, and connect students with academic mentors.</p></article></div></main>}
+  {page==='research'&&<main className="page-main"><PageHead eyebrow="EXPLORE / RESEARCH" heading={t.researchTitle} copy={t.innovationSub}/><Cards items={rows.research||[]}/>{!rows.research?.length&&<p className="empty">{t.nothing}</p>}</main>}
+  {page==='pillars'&&<main className="page-main"><PageHead eyebrow="OUR FRAMEWORK" heading={t.core} copy={t.coreSub}/><div className="pillar-grid page-pillars">{pillars.map(p=><article className="pillar-card" key={p[0]}><span className="pillar-number">{p[0]}</span><span className="pillar-symbol">{p[4]}</span><small>{p[1]}</small><h3>{p[2]}</h3><p>{p[3]}</p></article>)}</div></main>}
+  {page==='events'&&<main className="page-main"><PageHead eyebrow="PROGRAMMES / CALENDAR" heading={t.eventsTitle}/><div className="filter-row page-filters">{['All','Seminar','Workshop','Competition'].map(v=><button key={v} className={eventFilter===v?'selected':''} onClick={()=>setEventFilter(v)}>{v}</button>)}</div><Cards items={filteredEvents}/>{!filteredEvents.length&&<p className="empty">{t.nothing}</p>}</main>}
+  {page==='committee'&&<main className="page-main"><PageHead eyebrow="PEOPLE / COMMUNITY" heading={t.committeeTitle} copy="Meet the people who guide, lead and contribute to SOURCE."/>{(['Executive Committee','Faculty Advisor','General Member'] as const).map((kind,i)=>{const list=(rows.team||[]).filter(r=>r.profile_type===kind);return <section className="team-group" key={kind}><div className="team-heading"><h2>{i===0?t.executive:i===1?t.advisors:t.members}</h2><span>{String(list.length).padStart(2,'0')} PROFILES</span></div>{list.length?<div className="team-grid">{list.map(m=><article className="person-card" key={m.id}>{m.image_url?<img src={m.image_url} alt={m.title}/>:<div className="avatar-placeholder"><Users/></div>}<h3>{titleOf(m)}</h3><b>{m.designation}</b><small>{m.academic_session}</small><p>{m.research_interests||descOf(m)}</p></article>)}</div>:<p className="empty">{t.nothing}</p>}</section>})}</main>}
+  {page==='gallery'&&<main className="page-main"><PageHead eyebrow="MOMENTS / ARCHIVE" heading={t.galleryTitle} copy={t.highlightSub}/><div className="gallery-grid">{gallery.map(g=><figure key={g.id}><img src={g.image_url} alt={titleOf(g)}/><figcaption><b>{titleOf(g)}</b><span>{descOf(g)}</span></figcaption></figure>)}</div>{!gallery.length&&<p className="empty">{t.nothing}</p>}</main>}
+  {page==='publications'&&<main className="page-main"><PageHead eyebrow="KNOWLEDGE / OUTPUT" heading={t.publications}/><Cards items={rows.publications||[]}/>{!rows.publications?.length&&<p className="empty">{t.nothing}</p>}</main>}
+  {page==='contact'&&<main className="page-main"><PageHead eyebrow="GET IN TOUCH" heading={t.contact} copy="Connect with the SOURCE team at Mymensingh Engineering College."/><div className="about-columns"><article><h2>Email</h2><p><a href="mailto:source.ce.mec@gmail.com">source.ce.mec@gmail.com</a></p></article><article><h2>Location</h2><p>Department of Civil Engineering<br/>Mymensingh Engineering College<br/>Mymensingh-2208, Bangladesh</p></article><article><h2>Social</h2><p><a href="https://www.facebook.com/source.mec" target="_blank" rel="noreferrer">SOURCE on Facebook</a></p></article></div></main>}
+  {page==='join'&&<main className="page-main"><PageHead eyebrow="BECOME A PART" heading={t.joinNow} copy={t.requestSub}/><form className="join-form" onSubmit={submitJoin}><label>{t.name}<input name="name" required/></label><label>{t.email}<input name="email" type="email" required/></label><label>{t.session}<input name="session"/></label><label>Research interests<input name="interest"/></label><label className="full-field">{t.message}<textarea name="message" rows={5}/></label><button className="btn btn-primary" disabled={busy}>{t.submit}<ArrowUpRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}</form></main>}
+  {page==='login'&&<main className="page-main login-main"><div className="login-card"><span className="login-icon"><ShieldCheck/></span><PageHead eyebrow="RESTRICTED ACCESS" heading={t.login}/><form onSubmit={login}><label>{t.emailLabel}<input name="email" type="email" required/></label><label>{t.password}<input name="password" type="password" required/></label><button className="btn btn-primary" disabled={busy}>{busy?'Signing in…':t.signIn}</button></form><p className="muted">{t.loginHint}</p>{notice&&<p className="notice">{notice}</p>}</div></main>}
+  {page==='admin'&&<main className="page-main admin-main"><div className="admin-heading"><PageHead eyebrow="SOURCE / CONTROL ROOM" heading={t.dashboard}/>{session&&isAdmin&&<button className="btn btn-outline" onClick={async()=>{await supabase?.auth.signOut();setSession(null);setRole('');go('home')}}><LogOut size={15}/>{t.logout}</button>}</div>{!configured?<p className="notice">{t.config}</p>:!session?<div className="login-card"><p>Please sign in with an authorized SOURCE admin account.</p><button className="btn btn-primary" onClick={()=>go('login')}>{t.login}</button></div>:!isAdmin?<p className="notice">Your account has no admin role. Contact the Super Admin.</p>:<>
+   <div className="stats-row"><div><Users/><b>{applications.length}</b><span>Applications</span></div><div><BookOpen/><b>{(rows.research||[]).length}</b><span>Research entries</span></div><div><CalendarDays/><b>{(rows.events||[]).length}</b><span>Events</span></div><div><ImageIcon/><b>{gallery.length}</b><span>Gallery images</span></div></div>
+   <div className="admin-tabs">{managed.map(k=><button key={k} className={tab===k?'active':''} onClick={()=>{setTab(k);setEditing(null);setForm({});}}>{k==='membership_applications'?t.applications:k.replace('_',' ')}</button>)}</div>
+   {tab==='membership_applications'?<div className="application-list">{applications.map(a=><article className="application-card" key={a.id}><div><h3>{a.name}</h3><p>{a.email} · {a.academic_session||'Session not supplied'}</p><p>{a.interests} {a.message}</p></div><select value={a.status||'pending'} onChange={e=>updateStatus(a.id,e.target.value)}><option value="pending">{t.pending}</option><option value="reviewing">{t.reviewing}</option><option value="accepted">{t.accepted}</option><option value="rejected">{t.rejected}</option></select></article>)}{!applications.length&&<p className="empty">{t.noItems}</p>}</div>:<>
+    <button className="btn btn-primary add-button" onClick={()=>{setEditing(null);setForm({published:false,category:tab==='team'?'Executive Committee':tab==='events'?'Seminar':''});setUploaded(null)}}><Plus size={16}/>{t.add}</button>
+    <div className="admin-list">{(rows[tab]||[]).map(r=><article className="admin-row" key={r.id}><div className="admin-row-info">{r.image_url&&<img src={r.image_url} alt=""/>}<div><b>{r.title||r.name}</b><small>{r.category||r.profile_type||r.academic_session||''} · {r.published?'Published':'Draft'}</small></div></div><div className="row-actions"><button onClick={()=>{setEditing(r);setForm(r);setUploaded(null)}} aria-label="Edit"><Pencil size={16}/></button><button onClick={()=>deleteItem(r.id)} aria-label="Delete"><Trash2 size={16}/></button></div></article>)}{!(rows[tab]||[]).length&&<p className="empty">{t.noItems}</p>}</div>
+    {(editing||Object.keys(form).length>0)&&<form className="editor-form" onSubmit={saveItem}><div className="editor-title"><h3>{editing?'Edit':'Create'} {tab.replace('_',' ')}</h3><button type="button" onClick={()=>{setEditing(null);setForm({});setUploaded(null)}}><X/></button></div>
+     {tab==='team'?<><label>Name / Full name<input required value={form.title||''} onChange={e=>setForm({...form,title:e.target.value})}/></label><label>Profile type<select value={form.profile_type||'Executive Committee'} onChange={e=>setForm({...form,profile_type:e.target.value})}><option>Executive Committee</option><option>Faculty Advisor</option><option>General Member</option></select></label><label>Designation<input value={form.designation||''} onChange={e=>setForm({...form,designation:e.target.value})}/></label><label>Academic session<input value={form.academic_session||''} onChange={e=>setForm({...form,academic_session:e.target.value})}/></label><label>Research interests<textarea value={form.research_interests||''} onChange={e=>setForm({...form,research_interests:e.target.value})}/></label></>:<><label>{t.title}<input required value={form.title||''} onChange={e=>setForm({...form,title:e.target.value})}/></label><label>{t.desc}<textarea value={form.description||''} onChange={e=>setForm({...form,description:e.target.value})}/></label></>}
+     {tab!=='team'&&<label>{t.category}<input value={form.category||''} onChange={e=>setForm({...form,category:e.target.value})} placeholder={tab==='events'?'Seminar / Workshop / Competition':''}/></label>}
+     {(tab==='events'||tab==='publications')&&<label>{t.date}<input type="date" value={form.date||''} onChange={e=>setForm({...form,date:e.target.value})}/></label>}
+     {tab==='publications'&&<label>Author / DOI<input value={form.author||''} onChange={e=>setForm({...form,author:e.target.value})}/></label>}
+     {tab!=='team'&&<label>{t.link}<input value={form.url||''} onChange={e=>setForm({...form,url:e.target.value})}/></label>}
+     <label>{t.image}<input value={form.image_url||''} onChange={e=>setForm({...form,image_url:e.target.value})}/></label><label className="upload-label"><Upload size={16}/>{t.upload}<input type="file" accept="image/*" onChange={e=>setUploaded(e.target.files?.[0]||null)}/></label>{uploaded&&<small>{uploaded.name}</small>}
+     <label className="check-label"><input type="checkbox" checked={Boolean(form.published)} onChange={e=>setForm({...form,published:e.target.checked})}/>{t.published}</label>
+     <div className="editor-actions"><button className="btn btn-primary" disabled={busy}>{busy?'Saving…':t.save}</button><button type="button" className="btn btn-outline" onClick={()=>{setEditing(null);setForm({});setUploaded(null)}}>{t.cancel}</button></div>
+    </form>}
+   </>}
+  </>}</main>}
+  <footer className="site-footer"><div className="footer-main"><div className="footer-brand"><div className="footer-logo"><span className="brand-mark"><span/></span><b>SOURCE</b></div><p>{t.footer}</p><small>{t.privacy}</small></div><div><h4>{t.contact}</h4><p>Department of Civil Engineering<br/>Mymensingh Engineering College<br/>Mymensingh-2208, Bangladesh</p><a href="mailto:source.ce.mec@gmail.com">source.ce.mec@gmail.com</a></div><div><h4>CONNECT</h4><div className="socials"><a href="https://www.facebook.com/source.mec" target="_blank" rel="noreferrer"><Facebook/></a><a href="mailto:source.ce.mec@gmail.com"><Mail/></a></div><button className="footer-admin" onClick={()=>go('login')}><ShieldCheck size={14}/>{t.login}</button></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} SOURCE · Mymensingh Engineering College</span><span>Built for research. Designed for impact.</span></div></footer>
+ </div>
+}
