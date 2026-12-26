@@ -1,0 +1,20 @@
+SOURCE WEBSITE UPDATE SUMMARY — v3
+
+Included fixes:
+- Added profiles.created_at safeguard used by the Admin pending-approval queue.
+- Reworked the migration to normalize legacy profile status values before adding constraints and to preserve/map common legacy administrator labels.
+- Recreated the admin-role helper functions and tightened profiles RLS: users can read only their own profile state, authorized admins can read profiles, and only the Super Admin can directly manage profile/role rows. Member approvals use a narrow database RPC.
+- Added missing-column safeguards and explicit table grants for page content and member profile tables.
+- Added initial-session approval validation so a persisted pending/rejected session is signed out rather than trusted on refresh.
+- Improved Admin load error reporting and removed event-ID lookup by title; new event IDs are taken from the insert response.
+- Added event-image MIME/size validation.
+- Home research-focus cards now use editable Research entries when available.
+- Retained full viewport-height hero, fluid typography and normal-flow footer.
+- Kept the existing Supabase project configuration and public client key; no service-role key is included.
+
+Verification:
+- ZIP archive integrity test: to be checked on final archive.
+- TypeScript/JSX syntax transpilation: passed.
+- npm install timed out due to package registry connectivity; full `npm run build` was not verified.
+- SQL was statically reviewed but not executed against the live Supabase database.
+- Live Auth, RLS, Storage, and Vercel deployment tests require the existing project/account and must be completed before production launch.

@@ -7,9 +7,10 @@ Responsive React + TypeScript + Vite website for SOURCE (Sustainable Outcomes in
 - About, Research, Core Pillars, Events, Publications, Committee, Gallery, Join Us and Contact sections
 - Separate Executive Committee, Faculty Advisors and General Members profiles
 - Events filter: Seminar, Workshop and Competition
-- Supabase email/password admin login (public sign-up is disabled)
-- Admin dashboard for research, publications, events, team profiles, gallery and membership applications
-- Supabase Storage image upload support
+- Supabase email/password login with Admin approval for new member accounts
+- Admin CMS for Home, About, Research, Pillars, Events, Eccentric, Publications, Committee, Gallery, Join Us and footer/contact text
+- Admin dashboard for research, pillars, eccentric entries, publications, events, team profiles, gallery and membership requests
+- Member self-service profile editing and profile-photo upload to persistent Supabase Storage
 - Rendering error boundary and Vercel SPA rewrite
 
 ## Important: existing Supabase project
@@ -54,10 +55,12 @@ npm run build
 The package must be built and checked in the deployment environment before treating the deployment as production-ready. Confirm that the existing Supabase schema has the tables and Storage bucket expected by the app. Do not run the included SQL against the live database without reviewing it first.
 
 
-## Latest update: Member Portal and Event Tools
+## Latest update: Admin CMS, Member Approval and Persistent Storage
 
-Before deploying this update, run `supabase/member-features-migration.sql` once in the existing Supabase project's SQL Editor. This migration is additive and preserves existing data and admin roles. It changes the default role for future public signups to `member`; never skip this step before enabling public signup.
+Before deploying, run `supabase/source-admin-cms-approval-migration.sql` ONCE in the existing Supabase project's SQL Editor. It is additive and preserves existing records and Admin roles. Do not run the older `member-features-migration.sql` or rerun `schema.sql` against a populated production database.
 
-Members can sign up, sign in, update their name, batch, season, email, phone, Facebook and LinkedIn details, and upload a profile picture. Admins can export member records to `.xlsx`. Events support registration, online meeting and event website links, plus multiple associated photos.
+For the requested no-email workflow, turn OFF Supabase Authentication > Providers > Email > Confirm email. New signups will then be created without confirmation emails but will remain Pending until an Admin approves them. No approval email is sent in this version.
 
-Keep the current Vercel environment variables and existing Supabase project. Do not run the original `schema.sql` again and do not create a new Supabase project.
+Admins can edit page headings/intros and About/footer contact details, manage Research/Pillars/Events/Eccentric/Publications/Committee/Gallery entries, and approve/reject member accounts. Join-form membership requests remain a separate queue. Approved members can update their own profile and profile photo. Images are stored in the existing persistent `source-images` Supabase Storage bucket; public read is enabled for published website imagery, while upload permissions are restricted by role and member folder.
+
+Keep the current Vercel environment variables and existing Supabase project. Do not run the original `schema.sql` again and do not create a new Supabase project. A production build must pass in your local environment or Vercel before deployment is considered verified.

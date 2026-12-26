@@ -1,32 +1,50 @@
-SOURCE WEBSITE — UPDATED MEMBER + EVENTS PACKAGE
+SOURCE WEBSITE — ADMIN CMS + MEMBER APPROVAL UPDATE (v3 audited source package)
 
-This update keeps the existing Supabase project and existing admin accounts. Do not create a new Supabase project.
+This package updates the existing SOURCE website. Keep the existing Supabase project, existing content, existing Admin account(s), GitHub repository and Vercel project. Do not create a new Supabase project.
 
-IMPORTANT DATABASE STEP BEFORE DEPLOYING THIS VERSION
-1. Open the existing SOURCE project in Supabase.
-2. Open SQL Editor and create a new query.
-3. Open supabase/member-features-migration.sql from this package, copy its full contents, and run it once.
-4. This migration is additive: it creates member_profiles, adds event link/image relation fields, and changes only the default role for future signups to member. Existing admin roles and existing content are retained. It does not reset or delete data.
-5. Confirm Supabase Authentication allows new user signups. Email confirmation may remain enabled; members then confirm their email before signing in.
+IMPORTANT — DATABASE MIGRATION (REQUIRED BEFORE DEPLOY)
+1. Open the EXISTING Supabase project: https://supabase.com/dashboard/project/bphpdxbpokrazimcmqxd
+2. Open SQL Editor > New query.
+3. Run the complete file: supabase/source-admin-cms-approval-migration.sql
+4. This is an additive migration. It preserves current website records, adds missing profile timestamps/columns, keeps existing approved users and recognized admin roles, creates the database-side approval RPC, and makes future member registrations pending. It also configures page_content, member_profiles, pillars, eccentric and Supabase Storage policies. It rebuilds profiles RLS policies to remove broad legacy self-update access; only the Super Admin can directly manage role/profile rows, while authorized admins approve pending members through the narrow RPC.
+5. Do not run schema.sql over an already populated production database. The migration above is the production update.
+
+IMPORTANT — DISABLE EMAIL CONFIRMATION (NO EMAILS FOR NOW)
+1. Supabase Dashboard > Authentication > Providers > Email.
+2. Turn OFF Confirm email / Email confirmations and save.
+3. New users can then register without receiving a confirmation email. Their profile status is still Pending and the app blocks member access until an Admin approves them.
+4. No approval email is sent in this version. Resend can be integrated later.
+
+ADMIN WORKFLOW
+- Sign in using the existing authorized Admin account.
+- Admin Dashboard > Member approvals: approve or reject new accounts.
+- Admin Dashboard > Page content: update the main title, subtitle and intro for Home, About, Research, Pillars, Events, Eccentric, Publications, Committee, Gallery and Join Us.
+- Admin Dashboard > Research / Publications / Events / Committee / Gallery / Eccentric / Pillars: add, edit, publish/unpublish and delete content records.
+- Admin Dashboard > Membership requests: review Join Us form submissions separately from login-account approvals.
+
+MEMBER WORKFLOW
+- Member registers with name, email and password. Account starts Pending.
+- Admin approval is required before member login/profile editing is allowed.
+- Approved members can sign in and update their profile and profile photo.
+- Profile pictures are uploaded to the existing persistent Supabase Storage bucket `source-images`, under each member's own folder. Images are limited to 5 MB and common image MIME types.
+
+SECURITY NOTES
+- No Supabase service-role key is included in the frontend.
+- Database Row Level Security controls member profile access, admin content editing and public published-content reads.
+- Member photo upload policies restrict each member to their own `member-profiles/<auth-user-id>/` path and require approved status.
+- Member approval uses a narrow database RPC so non-super-admin content editors cannot change account roles.
+- Profile RLS policies are rebuilt narrowly: only the Super Admin can directly manage profile/role rows; authorized Admins use the approval RPC.
+- Public read access to the `source-images` bucket is intentional because published website images must display without a login. Do not upload private documents or sensitive photos to this bucket.
 
 GITHUB / VERCEL
-1. Upload the contents of this folder to the root of mubs266/SOURCE-Website-New, replacing the previous version when GitHub asks. Do not upload node_modules or any .env file.
-2. Commit the changes. Vercel should automatically build and deploy from main.
-3. Keep the existing Vercel environment variables VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY unchanged.
-4. Do not add a new Supabase integration or create a new database.
+1. Upload the contents of this folder to the root of `mubs266/SOURCE-Website-New`, replacing the previous source files.
+2. Do not upload node_modules or any .env file.
+3. Keep the existing Vercel environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` unchanged.
+4. Vercel build command: `npm run build`; output directory: `dist`; Node.js 20+.
+5. Existing Supabase public URL and publishable/anon key are configured as fallbacks in src/supabase.ts. Never add a service-role key to Vite environment variables.
 
-FEATURES
-- Header includes Eccentric; Contact and Location are inside About.
-- Member self-registration, sign-in, profile editing and profile-photo upload.
-- Admin can export member records to an Excel .xlsx workbook.
-- Event registration, online meeting and event website links.
-- Multiple event photos uploaded into the existing source-images bucket and associated with the event in Gallery.
+LOCAL BUILD CHECK
+Run `npm install` then `npm run build` from this folder. This working environment could not complete npm install due to package-registry timeout, so a full production build has not been verified here. Run the build in your local environment or Vercel before considering deployment complete.
 
-SECURITY
-- New public signups receive the member role, never an admin role.
-- Members can read and update only their own member profile.
-- Admin export is protected by the existing admin role check.
-- Member profile images are restricted to each member's own storage folder.
 
-BUILD
-Requires Node.js 20+. Run npm install, then npm run build. The source package adds the xlsx dependency for .xlsx export.
+MIGRATION COMPATIBILITY FIX (2026-12-26): The admin/member migration now adds missing profiles.email, profiles.full_name, profiles.role, and profiles.status columns before referencing them. Use the corrected supabase/source-admin-cms-approval-migration.sql in this archive.

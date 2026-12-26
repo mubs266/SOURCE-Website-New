@@ -5,8 +5,9 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
   full_name text,
-  role text not null default 'editor'
-    check (role in ('super_admin','president','general_secretary','editor')),
+  role text not null default 'member'
+    check (role in ('super_admin','president','general_secretary','editor','member')),
+  status text not null default 'approved' check (status in ('pending','approved','rejected')),
   created_at timestamptz not null default now()
 );
 
@@ -38,8 +39,8 @@ returns trigger language plpgsql security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles(id,email,full_name,role)
-  values(new.id,new.email,coalesce(new.raw_user_meta_data->>'full_name',''),'editor')
+  insert into public.profiles(id,email,full_name,role,status)
+  values(new.id,new.email,coalesce(new.raw_user_meta_data->>'full_name',''),'member','pending')
   on conflict(id) do update set email=excluded.email;
   return new;
 end;
