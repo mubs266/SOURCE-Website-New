@@ -48,3 +48,7 @@ Run `npm install` then `npm run build` from this folder. This working environmen
 
 
 MIGRATION COMPATIBILITY FIX (2026-12-26): The admin/member migration now adds missing profiles.email, profiles.full_name, profiles.role, and profiles.status columns before referencing them. Use the corrected supabase/source-admin-cms-approval-migration.sql in this archive.
+
+If Vercel previously failed with TS18047 at src/App.tsx around line 168:
+- This package includes the fix: the session approval effect now captures the Supabase client after its null check and uses that non-null local reference inside asynchronous code.
+- Upload/commit the contents of source_new to the GitHub repository root, then redeploy. Do not upload source_new as an extra nested directory if package.json is expected at repository root.

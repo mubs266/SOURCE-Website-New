@@ -18,3 +18,8 @@ Verification:
 - npm install timed out due to package registry connectivity; full `npm run build` was not verified.
 - SQL was statically reviewed but not executed against the live Supabase database.
 - Live Auth, RLS, Storage, and Vercel deployment tests require the existing project/account and must be completed before production launch.
+
+Build fix (2026-12-26):
+- Fixed TypeScript TS18047 in src/App.tsx session approval effect.
+- Captured the nullable Supabase client in a local constant after the null guard and used that narrowed client inside the async closure/catch handler.
+- This addresses the reported Vercel error: 'supabase' is possibly 'null'.
