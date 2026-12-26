@@ -1,16 +1,32 @@
-SOURCE WEBSITE — DEPLOYMENT NOTES
+SOURCE WEBSITE — UPDATED MEMBER + EVENTS PACKAGE
 
-Repository: https://github.com/mubs266/SOURCE-Website-New
+This update keeps the existing Supabase project and existing admin accounts. Do not create a new Supabase project.
 
-1. Extract this ZIP on your PC.
-2. Upload the CONTENTS of the extracted folder to the empty GitHub repository. Do not upload the ZIP itself.
-3. Commit the upload to main.
-4. Import the repository into Vercel. Framework: Vite; Root Directory: ./; Build: npm run build; Output: dist.
-5. Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY using the existing SOURCE Supabase project's public browser credentials.
-6. Deploy and test the public site and admin login.
+IMPORTANT DATABASE STEP BEFORE DEPLOYING THIS VERSION
+1. Open the existing SOURCE project in Supabase.
+2. Open SQL Editor and create a new query.
+3. Open supabase/member-features-migration.sql from this package, copy its full contents, and run it once.
+4. This migration is additive: it creates member_profiles, adds event link/image relation fields, and changes only the default role for future signups to member. Existing admin roles and existing content are retained. It does not reset or delete data.
+5. Confirm Supabase Authentication allows new user signups. Email confirmation may remain enabled; members then confirm their email before signing in.
 
-PRESERVE THE EXISTING SUPABASE PROJECT AND ADMIN ACCOUNTS.
-DO NOT RUN supabase/schema.sql on the existing live database.
-NEVER add a service-role/secret key to frontend code or Vercel VITE_ variables.
+GITHUB / VERCEL
+1. Upload the contents of this folder to the root of mubs266/SOURCE-Website-New, replacing the previous version when GitHub asks. Do not upload node_modules or any .env file.
+2. Commit the changes. Vercel should automatically build and deploy from main.
+3. Keep the existing Vercel environment variables VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY unchanged.
+4. Do not add a new Supabase integration or create a new database.
 
-Validation note: a local npm build could not be completed in the preparation environment because npm package registry access timed out. Therefore this ZIP is a prepared source package, NOT a verified error-free build. The Vercel build result must be checked before launch.
+FEATURES
+- Header includes Eccentric; Contact and Location are inside About.
+- Member self-registration, sign-in, profile editing and profile-photo upload.
+- Admin can export member records to an Excel .xlsx workbook.
+- Event registration, online meeting and event website links.
+- Multiple event photos uploaded into the existing source-images bucket and associated with the event in Gallery.
+
+SECURITY
+- New public signups receive the member role, never an admin role.
+- Members can read and update only their own member profile.
+- Admin export is protected by the existing admin role check.
+- Member profile images are restricted to each member's own storage folder.
+
+BUILD
+Requires Node.js 20+. Run npm install, then npm run build. The source package adds the xlsx dependency for .xlsx export.

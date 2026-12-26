@@ -52,3 +52,12 @@ npm run build
 
 ## Before launch
 The package must be built and checked in the deployment environment before treating the deployment as production-ready. Confirm that the existing Supabase schema has the tables and Storage bucket expected by the app. Do not run the included SQL against the live database without reviewing it first.
+
+
+## Latest update: Member Portal and Event Tools
+
+Before deploying this update, run `supabase/member-features-migration.sql` once in the existing Supabase project's SQL Editor. This migration is additive and preserves existing data and admin roles. It changes the default role for future public signups to `member`; never skip this step before enabling public signup.
+
+Members can sign up, sign in, update their name, batch, season, email, phone, Facebook and LinkedIn details, and upload a profile picture. Admins can export member records to `.xlsx`. Events support registration, online meeting and event website links, plus multiple associated photos.
+
+Keep the current Vercel environment variables and existing Supabase project. Do not run the original `schema.sql` again and do not create a new Supabase project.
